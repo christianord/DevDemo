@@ -15,6 +15,7 @@ El dashboard tiene estas secciones:
 | About this Repository | Nombre y descripción visibles; propósito, implementación de IA, tecnologías y fuentes desplegables. Lo que no se puede identificar se muestra como *Not identified*. |
 | AI Providers | Selector de GitHub Copilot, Claude Code y OpenAI Codex con un porcentaje estimado de compatibilidad. |
 | Agents, Skills y Related files | Elementos compatibles o parcialmente compatibles con el proveedor seleccionado. Cada elemento se despliega para ver su descripción, ubicación, alcance y motivos. |
+| MCP servers | Servidores MCP detectados en el repositorio y compatibles con el proveedor seleccionado, con detalles desplegables. La detección no verifica que estén ejecutándose o conectados. |
 
 Botón **Refresh** para repetir el análisis.
 

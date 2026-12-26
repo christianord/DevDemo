@@ -36,10 +36,14 @@ export function renderDashboard(snapshot: EnvironmentSnapshot, options: RenderOp
     const compatible = snapshot.inventory.filter((item) => isCompatible(snapshot.compatibility[provider][item.id]));
     const agents = compatible.filter((item) => item.kind === 'agent');
     const skills = compatible.filter((item) => item.kind === 'skill');
+    const mcpServers = compatible.filter((item) => item.kind === 'tool' && (
+      item.format === 'mcp-vscode' || item.format === 'mcp-claude' || item.format === 'mcp-codex'
+    ));
     const files = compatible.filter((item) => item.kind !== 'agent' && item.kind !== 'skill');
     return `<div data-provider-panel="${provider}"${provider === 'copilot' ? '' : ' hidden'}>
       ${section('Agents', agents.map((item) => renderItem(item, provider, snapshot, byId)), 'No compatible agents found.')}
       ${section('Skills', skills.map((item) => renderItem(item, provider, snapshot, byId)), 'No compatible skills found.')}
+      ${section('MCP servers', mcpServers.map((item) => renderItem(item, provider, snapshot, byId)), 'No compatible MCP servers found.')}
       ${section('Related files', renderFiles(files, provider, snapshot, byId), 'No compatible files found.')}
     </div>`;
   }).join('');

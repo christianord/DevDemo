@@ -36,9 +36,30 @@ test('dashboard filters compatible agents, skills and files by provider', async 
 test('dashboard shows empty states and "Not identified" for an empty repository', async () => {
   const html = renderDashboard(await analyzeScan(memoryScan({ 'src/a.txt': 'x' }, '/')), options);
   assert.ok(html.includes('No compatible agents found.'));
+  assert.ok(html.includes('No compatible MCP servers found.'));
   assert.ok(html.includes('No compatible files found.'));
   assert.ok(html.includes('Not identified'));
   assert.equal((html.match(/<strong>0%<\/strong>/g) ?? []).length, 3);
+});
+
+test('MCP server list filters by provider and keeps details redacted', async () => {
+  const html = renderDashboard(await analyzeScan(memoryScan(FIXTURE)), options);
+  const panels = {
+    copilot: html.split('<div data-provider-panel="copilot">')[1].split('<div data-provider-panel="claude"')[0],
+    claude: html.split('<div data-provider-panel="claude" hidden>')[1].split('<div data-provider-panel="codex"')[0],
+    codex: html.split('<div data-provider-panel="codex" hidden>')[1],
+  };
+  const servers = (panel: string) => panel.split('<h2>MCP servers')[1].split('<h2>Related files')[0];
+  assert.match(servers(panels.copilot), /<summary><span>github<\/span>/);
+  assert.match(servers(panels.copilot), /<summary><span>local<\/span>/);
+  assert.match(servers(panels.copilot), /https:\/\/api\.example\.com\/mcp/);
+  assert.match(servers(panels.copilot), /--api-key \*\*\*/);
+  assert.doesNotMatch(servers(panels.copilot), /sk-supersecretvalue|user:pw|token=abc/);
+  assert.doesNotMatch(servers(panels.copilot), /<summary><span>fs<\/span>/);
+  assert.match(servers(panels.claude), /<summary><span>fs<\/span>/);
+  assert.doesNotMatch(servers(panels.claude), /<summary><span>github<\/span>/);
+  assert.match(servers(panels.codex), /<summary><span>docs<\/span>/);
+  assert.doesNotMatch(servers(panels.codex), /<summary><span>local<\/span>/);
 });
 
 test('only the three supported providers are shown even when others are detected', async () => {
