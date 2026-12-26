@@ -106,7 +106,7 @@ npm install
 
 ## Abrir el dashboard
 
-En el Extension Development Host (o con la extensión instalada) abre la paleta de comandos (`Ctrl+Shift+P` en Windows/Linux, `Cmd+Shift+P` en macOS) y ejecuta **AI Environment Explorer: Open Dashboard**. Se analiza la primera carpeta del workspace.
+En el Extension Development Host (o con la extensión instalada), pulsa **AI Environment Explorer** en la barra de estado inferior. También puedes abrir la paleta de comandos (`Ctrl+Shift+P` en Windows/Linux, `Cmd+Shift+P` en macOS) y ejecutar **AI Environment Explorer: Open Dashboard**. Se analiza la primera carpeta del workspace.
 
 ## Ejecutar las pruebas
 
