@@ -1,0 +1,26 @@
+name: Tarea para agente
+description: Issue bien definido para asignar a Copilot
+labels: ["agent-task"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Objetivo
+      description: ¿Qué debe lograrse?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto y archivos relevantes
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Fuera de alcance
