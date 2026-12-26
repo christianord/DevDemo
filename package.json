@@ -21,6 +21,23 @@
     "onStartupFinished"
   ],
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "aiEnvironmentExplorer",
+          "title": "AI Environment Explorer",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "aiEnvironmentExplorer": [
+        {
+          "id": "aiEnvironmentExplorer.navigation",
+          "name": "AI Environment Explorer"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "aiEnvironmentExplorer.openDashboard",

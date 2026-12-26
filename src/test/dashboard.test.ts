@@ -2,33 +2,96 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import { analyzeRepository, analyzeScan } from '../core/analyze';
+import { createItem } from '../core/model';
 import { scanRepository } from '../core/scanner';
-import { renderDashboard, renderMessage } from '../dashboard/render';
+import { compatibilityScore, renderDashboard, renderMessage } from '../dashboard/render';
 import { FIXTURE, memoryScan } from './helpers';
 
 const options = { nonce: 'abc', cspSource: 'vscode-resource:' };
 
-test('dashboard lists every item and all three providers in the selector', async () => {
+test('dashboard filters compatible agents, skills and files by provider', async () => {
   const snapshot = await analyzeScan(memoryScan(FIXTURE));
   const html = renderDashboard(snapshot, options);
-  for (const item of snapshot.inventory) {
-    assert.ok(html.includes(`<code>${item.path}</code>`), `missing ${item.path}`);
-  }
-  for (const name of ['GitHub Copilot', 'Claude Code', 'OpenAI Codex']) {
-    assert.ok(html.includes(`>${name}</button>`));
-  }
-  for (const section of ['About this Repository', 'AI Providers', 'Agents', 'Skills', 'Instructions &amp; Context', 'Tools &amp; MCP', 'Workflows']) {
-    assert.ok(html.includes(section), `missing section ${section}`);
-  }
+  const copilot = html.split('<div data-provider-panel="copilot">')[1].split('<div data-provider-panel="claude"')[0];
+  const claude = html.split('<div data-provider-panel="claude" hidden>')[1].split('<div data-provider-panel="codex"')[0];
+  assert.match(copilot, /planner/);
+  assert.match(copilot, /release-notes/);
+  assert.match(copilot, /copilot-instructions\.md/);
+  assert.doesNotMatch(copilot, /claude\/commands/);
+  assert.match(claude, /helper/);
+  assert.match(claude, /triage/);
+  assert.doesNotMatch(claude, /release-notes/);
+  assert.match(claude, /\.mcp\.json/);
+  assert.match(copilot, /<details class="item"><summary>/);
+  assert.match(copilot, /Plans work/);
+  assert.equal((copilot.match(/<summary><span>\.vscode\/mcp\.json<\/span>/g) ?? []).length, 1);
+  assert.ok(html.includes('<details class="about-more"><summary>More details</summary>'));
+  assert.match(html, /Name<\/span><span>Demo/);
+  assert.match(html, /Description<\/span><span>A demo repository/);
 });
 
 test('dashboard shows empty states and "Not identified" for an empty repository', async () => {
   const html = renderDashboard(await analyzeScan(memoryScan({ 'src/a.txt': 'x' }, '/')), options);
-  assert.ok(html.includes('No agents were found.'));
-  assert.ok(html.includes('No workflows were identified.'));
+  assert.ok(html.includes('No compatible agents found.'));
+  assert.ok(html.includes('No compatible files found.'));
   assert.ok(html.includes('Not identified'));
+  assert.equal((html.match(/<strong>0%<\/strong>/g) ?? []).length, 3);
+});
+
+test('only the three supported providers are shown even when others are detected', async () => {
+  const snapshot = await analyzeScan(memoryScan({ '.cursorrules': 'Rules', 'GEMINI.md': 'Gemini rules' }));
+  assert.ok(snapshot.providers.some((provider) => provider.id === 'cursor' && provider.configured));
+  const html = renderDashboard(snapshot, options);
+  assert.deepEqual([...html.matchAll(/data-provider-btn="([^"]+)"/g)].map((match) => match[1]), ['copilot', 'claude', 'codex']);
+});
+
+test('compatibility percentage weights partial and excludes unverified items', async () => {
+  const snapshot = await analyzeScan(memoryScan({}));
+  snapshot.inventory = ['available', 'partial', 'not-available', 'not-verified'].map((name) =>
+    createItem({ id: name, name, kind: 'agent', format: 'copilot-agent', path: name }));
+  for (const item of snapshot.inventory) {
+    const status = item.name as 'available' | 'partial' | 'not-available' | 'not-verified';
+    snapshot.compatibility.copilot[item.id] = { status, basis: 'inferred', reasons: [] };
+  }
+  assert.equal(compatibilityScore(snapshot, 'copilot'), 50);
+  snapshot.inventory = snapshot.inventory.filter((item) => item.name === 'not-verified');
+  assert.equal(compatibilityScore(snapshot, 'copilot'), 0);
+  snapshot.inventory = [];
+  assert.equal(compatibilityScore(snapshot, 'copilot'), 0);
+});
+
+test('provider selection switches visible panel and restores saved selection', async () => {
+  const html = renderDashboard(await analyzeScan(memoryScan(FIXTURE)), options);
+  const script = /<script nonce="abc">([\s\S]*?)<\/script>/.exec(html)?.[1];
+  assert.ok(script);
+  const buttons = ['copilot', 'claude', 'codex'].map((id) => ({
+    dataset: { providerBtn: id },
+    pressed: '',
+    click: () => {},
+    setAttribute(_name: string, value: string) { this.pressed = value; },
+    addEventListener(_name: string, fn: () => void) { this.click = fn; },
+  }));
+  const panels = ['copilot', 'claude', 'codex'].map((id) => ({ dataset: { providerPanel: id }, hidden: id !== 'copilot' }));
+  let saved: { provider: string } = { provider: 'claude' };
+  let refresh: (() => void) | undefined;
+  const messages: unknown[] = [];
+  runInNewContext(script, {
+    acquireVsCodeApi: () => ({ getState: () => saved, setState: (state: typeof saved) => { saved = state; }, postMessage: (message: unknown) => messages.push(message) }),
+    document: {
+      querySelectorAll: (selector: string) => selector === '[data-provider-btn]' ? buttons : panels,
+      getElementById: () => ({ addEventListener: (_name: string, fn: () => void) => { refresh = fn; } }),
+    },
+  });
+  assert.deepEqual(panels.map((panel) => panel.hidden), [true, false, true]);
+  buttons[2].click();
+  assert.deepEqual(panels.map((panel) => panel.hidden), [true, true, false]);
+  assert.deepEqual(buttons.map((button) => button.pressed), ['false', 'false', 'true']);
+  assert.equal(saved.provider, 'codex');
+  refresh?.();
+  assert.equal((messages[0] as { type: string }).type, 'refresh');
 });
 
 test('dashboard escapes repository content', async () => {

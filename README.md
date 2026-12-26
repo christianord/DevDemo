@@ -12,26 +12,24 @@ El dashboard tiene estas secciones:
 
 | Sección | Contenido |
 |---|---|
-| About this Repository | Nombre, descripción, propósito, implementación de IA y tecnologías (de README, `package.json`, `pyproject.toml` y estructura). Lo que no se puede identificar se muestra como *Not identified*. |
-| AI Providers | GitHub Copilot, Claude Code, OpenAI Codex (con selector) y otros detectados (Cursor, Gemini CLI, Windsurf, Cline, Continue, Aider). Indica si hay configuración o no. |
-| Agents | Nombre, descripción, archivo, herramientas, Skills, instrucciones/contexto y servidores MCP que referencia, y disponibilidad. |
-| Skills | Nombre, descripción, ubicación, recursos, scripts, agentes que la referencian y disponibilidad. |
-| Instructions & Context | `copilot-instructions.md`, `.github/instructions/`, `AGENTS.md`, `CLAUDE.md`, `.claude/rules/`, `docs/**` y `ARCHITECTURE.md`. |
-| Tools & MCP | Servidores de `.vscode/mcp.json`, `.mcp.json` y `.codex/config.toml`; scripts relacionados con IA. |
-| Workflows | GitHub Actions (`.github/workflows`), prompt files (`.github/prompts`) y comandos (`.claude/commands`). Estado vacío si no hay. |
+| About this Repository | Nombre y descripción visibles; propósito, implementación de IA, tecnologías y fuentes desplegables. Lo que no se puede identificar se muestra como *Not identified*. |
+| AI Providers | Selector de GitHub Copilot, Claude Code y OpenAI Codex con un porcentaje estimado de compatibilidad. |
+| Agents, Skills y Related files | Elementos compatibles o parcialmente compatibles con el proveedor seleccionado. Cada elemento se despliega para ver su descripción, ubicación, alcance y motivos. |
 
 Botón **Refresh** para repetir el análisis.
 
 ### Compatibilidad entre proveedores
 
-El inventario **siempre muestra todos los elementos**. Al elegir un proveedor solo cambia el estado de disponibilidad:
+Al elegir un proveedor se muestran únicamente los elementos disponibles o parcialmente disponibles para él:
 
 - **Available**: el proveedor reconoce y usa el elemento.
 - **Partial**: lo puede usar con limitaciones (p. ej. un agente cuya Skill no está disponible).
 - **Not available**: no existe un mecanismo conocido para usarlo.
 - **Not verified**: no hay información suficiente.
 
-Cada estado indica su base: *Detected* (el archivo existe), *inferred* (deducido de los mecanismos de descubrimiento conocidos) o *verified* (observado cargándose; el análisis estático nunca lo produce). Que un archivo exista **no** demuestra que el proveedor lo cargó. Las reglas están en [`src/core/compatibilityRules.ts`](src/core/compatibilityRules.ts) y deben revisarse cuando los proveedores cambien.
+El porcentaje es una estimación sobre los elementos detectados cuya compatibilidad se puede evaluar: disponible suma 1, parcial suma 0,5 y no disponible suma 0; el resultado se divide por el número de elementos evaluables y se redondea. Los no verificados se excluyen y, si no hay elementos evaluables, se muestra **0 %**, que en ese caso no indica incompatibilidad. Cada elemento del inventario cuenta por separado, incluidos los servidores MCP del mismo archivo.
+
+La compatibilidad es inferida de los mecanismos de descubrimiento conocidos: que un archivo exista **no** demuestra que el proveedor lo cargó. Las reglas están en [`src/core/compatibilityRules.ts`](src/core/compatibilityRules.ts) y deben revisarse cuando los proveedores cambien.
 
 Las credenciales no se muestran: de la configuración MCP solo se presentan comando/argumentos (con valores sensibles enmascarados) o la URL sin credenciales ni query; nunca `env` ni `headers`.
 
@@ -52,7 +50,7 @@ El análisis (`src/core`) no depende de VS Code ni de la interfaz; el dashboard 
 - **Environment Analyzer** (`environmentAnalyzer.ts`): interpreta agentes, Skills, instrucciones, MCP y workflows, y enlaza referencias entre ellos.
 - **Inventory Model** (`model.ts`): tipos normalizados.
 - **Compatibility Analyzer** (`compatibility.ts`, `compatibilityRules.ts`): disponibilidad por proveedor, incluyendo dependencias.
-- **Dashboard** (`render.ts`, `panel.ts`): Webview con HTML generado y CSP con nonce. El selector de proveedor se resuelve con CSS, por lo que no se oculta ningún elemento.
+- **Dashboard** (`render.ts`, `panel.ts`): Webview con HTML generado y CSP con nonce. El selector muestra los elementos compatibles con el proveedor elegido.
 
 Decisión: no se usa React. El dashboard es estático con un script mínimo, lo que evita un bundler y dependencias de ejecución (la extensión no tiene `dependencies`).
 
@@ -106,7 +104,7 @@ npm install
 
 ## Abrir el dashboard
 
-En el Extension Development Host (o con la extensión instalada), pulsa **AI Environment Explorer** en la barra de estado inferior. También puedes abrir la paleta de comandos (`Ctrl+Shift+P` en Windows/Linux, `Cmd+Shift+P` en macOS) y ejecutar **AI Environment Explorer: Open Dashboard**. Se analiza la primera carpeta del workspace.
+En el Extension Development Host (o con la extensión instalada), pulsa el icono **AI Environment Explorer** en la barra lateral izquierda y selecciona **Open Dashboard**. También puedes pulsar el icono del dashboard en la barra de estado inferior o ejecutar **AI Environment Explorer: Open Dashboard** desde la paleta de comandos (`Ctrl+Shift+P` en Windows/Linux, `Cmd+Shift+P` en macOS). Se analiza la primera carpeta del workspace.
 
 ## Ejecutar las pruebas
 
@@ -141,5 +139,5 @@ O en VS Code: vista **Extensions** → menú `…` → **Install from VSIX…**.
 - Las referencias entre elementos se deducen por coincidencia de rutas, nombres entre comillas invertidas y frontmatter; no se interpreta el significado del texto.
 - El parser de frontmatter y TOML es un subconjunto mínimo (sin anclas ni estructuras anidadas complejas).
 - Los workflows son los definidos en archivos conocidos; no se infieren procesos a partir de texto libre.
-- El dashboard no abre archivos ni permite editar; no hay ejecución de agentes, métricas, porcentajes ni conexión con APIs externas.
+- El dashboard no abre archivos ni permite editar; no ejecuta agentes ni se conecta con APIs externas. El porcentaje es una estimación estática, no una medición de uso real.
 - La configuración MCP de Copilot coding agent definida en los ajustes del repositorio en GitHub no es visible desde los archivos.
