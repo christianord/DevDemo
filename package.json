@@ -1,0 +1,42 @@
+{
+  "name": "ai-environment-explorer",
+  "displayName": "AI Environment Explorer",
+  "description": "Explora visualmente la implementación de IA de un repositorio: agentes, Skills, instrucciones, herramientas MCP y workflows.",
+  "version": "0.1.0",
+  "publisher": "christianord",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/christianord/DevDemo"
+  },
+  "engines": {
+    "vscode": "^1.90.0",
+    "node": ">=22"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "aiEnvironmentExplorer.openDashboard",
+        "title": "Open Dashboard",
+        "category": "AI Environment Explorer"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "test": "npm run compile && node --test \"out/test/**/*.test.js\"",
+    "package": "vsce package --skip-license"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.5.0"
+  }
+}
